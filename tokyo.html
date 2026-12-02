@@ -1806,7 +1806,8 @@ iOS/iPadOS は全ブラウザが WebKit なので端末で、macOS は Chromium 
     <div class="search-fields">
       <label>
         <span>出発駅</span>
-        <input id="searchFrom" value="東京" readonly>
+        <input id="searchFrom" list="stationOptions"
+          placeholder="駅名を入力" value="東京">
       </label>
 
       <label>
@@ -1818,7 +1819,7 @@ iOS/iPadOS は全ブラウザが WebKit なので端末で、macOS は Chromium 
 
       <label>
         <span>検索開始時間</span>
-        <input id="searchTime" type="time" value="05:00">
+        <input id="searchTime" type="time">
       </label>
 
       <label>
@@ -1870,11 +1871,6 @@ iOS/iPadOS は全ブラウザが WebKit なので端末で、macOS は Chromium 
     <div class="pb">
       <ol id="po"></ol>
     </div>
-  </div>
-
-  <div id="zoom">
-    <button id="in" aria-label="拡大">＋</button>
-    <button id="out" aria-label="縮小">－</button>
   </div>
 
   <div id="tip"></div>
@@ -2045,7 +2041,7 @@ iOS/iPadOS は全ブラウザが WebKit なので端末で、macOS は Chromium 
         map.classList.remove('dragging');
         if (moved <= 6) {
           const nm = hitSt && (hitSt.dataset.st || hitSt.dataset.sn);
-          if (nm) select(nm); else clear();
+          if (nm) { searchRide = null; select(nm); } else clear();
         }
         hitSt = null;
       }
@@ -2141,10 +2137,10 @@ iOS/iPadOS は全ブラウザが WebKit なので端末で、macOS は Chromium 
       return best;
     }
 
-    function liveSegs(route) {
+    function rideSegs(route, at) {
       if (!route || route.length < 2) return [];
       const segs = [];
-      let t = LIVE.now;
+      let t = at;
       for (let i = 0; i < route.length - 1; i++) {
         const a = route[i], b = route[i + 1];
         const h = nextTrain(OUT[a], b, t);
@@ -2153,6 +2149,9 @@ iOS/iPadOS は全ブラウザが WebKit なので端末で、macOS は Chromium 
         t = h.tArr;
       }
       return segs;
+    }
+    function liveSegs(route) {
+      return rideSegs(route, LIVE.now);
     }
     function simulate() {
       const now = nowMin();
@@ -2210,12 +2209,14 @@ iOS/iPadOS は全ブラウザが WebKit なので端末で、macOS は Chromium 
         el.classList.toggle('far', !!far[n]);
       });
     }
-    function returnTrip(name, route) {
+    function returnTrip(name, route, destAt) {
       if (name === ORIGIN || !route || route.length < 2) return null;
       const segs = liveSegs(route);
-      if (!segs.length) return null;
-      const destArr = LIVE.arr[name] != null ? LIVE.arr[name] : segs[segs.length - 1].tArr;
-      if (LIVE.arr[name] == null)
+      if (!segs.length && destAt == null) return null;
+      const destArr = destAt != null
+        ? destAt
+        : (LIVE.arr[name] != null ? LIVE.arr[name] : segs[segs.length - 1].tArr);
+      if (destAt == null && LIVE.arr[name] == null)
         return { destArr: destArr, tokyoBack: null, stops: [], segs: segs, backSegs: [], unreachable: true };
       const backSegs = [];
       let t = destArr;
@@ -2384,6 +2385,7 @@ iOS/iPadOS は全ブラウザが WebKit なので端末で、macOS は Chromium 
     }
 
     let curName = null, curRoutes = [], curIdx = 0;
+    let searchRide = null;
     function select(name, idx) {
       if (name === ORIGIN) { clear(); return; }
       if (name !== curName) { curRoutes = routesTo(name); curIdx = 0; curName = name; }
@@ -2407,9 +2409,14 @@ iOS/iPadOS は全ブラウザが WebKit なので端末で、macOS は Chromium 
 
       const i = D.info[name];
       document.getElementById('pn').textContent = name;
-      const segs = liveSegs(route);
-      const ret = returnTrip(name, route);
-      const liveA = LIVE.arr[name];
+      const rideOn = searchRide && route.includes(searchRide.from);
+      const startIdx = rideOn ? route.indexOf(searchRide.from) : 0;
+      const segs = rideOn ? rideSegs(route.slice(startIdx), searchRide.at) : liveSegs(route);
+      const lastSeg = segs.length ? segs[segs.length - 1] : null;
+      const liveA = rideOn
+        ? (lastSeg && lastSeg.to === name ? lastSeg.tArr : null)
+        : LIVE.arr[name];
+      const ret = returnTrip(name, route, rideOn && liveA != null ? liveA : undefined);
       const meta = tripMeta(segs, liveA);
       document.getElementById('pt').innerHTML = liveA == null
         ? '本日は到達不可'
@@ -2425,17 +2432,24 @@ iOS/iPadOS は全ブラウザが WebKit なので端末で、macOS は Chromium 
         const cOut = idx < route.length - 1 ? ((D.col[route[idx + 1]] || {})[s] || '#3a424c') : '#3a424c';
         const li = document.createElement('li');
         const isLast0 = idx === route.length - 1;
-        const seg = isLast0 ? null : segs.find(e => e.from === s && e.to === route[idx + 1]);
-        const arrT = idx === 0 ? LIVE.now : (segs[idx - 1] ? segs[idx - 1].tArr : null);
+        const seg = idx < startIdx || isLast0 ? null : segs.find(e => e.from === s && e.to === route[idx + 1]);
+        const prevSeg = idx <= startIdx ? null : segs.find(e => e.from === route[idx - 1] && e.to === s);
+        const arrT = idx < startIdx
+          ? null
+          : idx === startIdx
+            ? (rideOn ? searchRide.at : LIVE.now)
+            : (prevSeg ? prevSeg.tArr : null);
         const depT = seg ? seg.tDep : null;
         const showDep = depT != null && depT !== arrT;
-        const thru = idx > 0 && !isLast0 && !showDep;
+        const thru = idx > startIdx && !isLast0 && !showDep;
         li.className = 'st' + (idx === 0 ? ' first' : '') + (isLast0 ? ' last' : '') + (s === name ? ' pk' : '') + (thru ? ' thru' : '');
         li.style.setProperty('--cin', cIn);
         li.style.setProperty('--cout', cOut);
-        const tm = idx === 0
-          ? fmtClock(depT != null ? depT : LIVE.now) + ' 発'
-          : (showDep ? `${arrT != null ? fmtClock(arrT) + ' 着' : ''}<b>${fmtClock(depT)} 発</b>` : (arrT != null ? fmtClock(arrT) + ' 着' : ''));
+        const tm = idx < startIdx
+          ? ''
+          : idx === startIdx
+            ? fmtClock(depT != null ? depT : arrT) + ' 発'
+            : (showDep ? `${arrT != null ? fmtClock(arrT) + ' 着' : ''}<b>${fmtClock(depT)} 発</b>` : (arrT != null ? fmtClock(arrT) + ' 着' : ''));
         li.innerHTML = `<div class="tm">${tm}</div><div class="rail"><i class="dot"></i></div><div class="nm">${s}</div>`;
         ol.appendChild(li);
 
@@ -2506,7 +2520,7 @@ iOS/iPadOS は全ブラウザが WebKit なので端末で、macOS は Chromium 
       document.querySelector('.pb').scrollTop = 0;   // 前の経路のスクロール位置を持ち越さない
     }
     function clear() {
-      curName = null; curRoutes = []; curIdx = 0;
+      curName = null; curRoutes = []; curIdx = 0; searchRide = null;
       document.getElementById('tabs').className = '';
       panel.classList.remove('open', 'min', 'max'); map.classList.remove('sel');
       map.querySelectorAll('.on,.pick').forEach(el => el.classList.remove('on', 'pick'));
@@ -2565,9 +2579,6 @@ iOS/iPadOS は全ブラウザが WebKit なので端末で、macOS は Chromium 
       }
     });
 
-    document.getElementById('in').onclick = () => { zoomAt(innerWidth / 2, innerHeight / 2, 1.5); hide() };
-    document.getElementById('out').onclick = () => { zoomAt(innerWidth / 2, innerHeight / 2, 1 / 1.5); hide() };
-
     let hidden = false;
     function hide() {
       if (hidden) return; hidden = true;
@@ -2580,6 +2591,22 @@ iOS/iPadOS は全ブラウザが WebKit なので端末で、macOS は Chromium 
 
     const searchFrom = document.getElementById('searchFrom');
     const searchTo = document.getElementById('searchTo');
+    const searchToPlaceholder = searchTo.placeholder;
+    // 目的地が入っていても、クリックで候補を開き直して別の駅へ変えられる
+    searchTo.addEventListener('pointerdown', () => {
+      if (searchTo.dataset.keep || !searchTo.value) return;
+      searchTo.dataset.keep = searchTo.value;
+      searchTo.placeholder = searchTo.value;
+      searchTo.value = '';
+    });
+    searchTo.addEventListener('input', () => {
+      if (searchTo.value) delete searchTo.dataset.keep;
+    });
+    searchTo.addEventListener('blur', () => {
+      if (!searchTo.value && searchTo.dataset.keep) searchTo.value = searchTo.dataset.keep;
+      delete searchTo.dataset.keep;
+      searchTo.placeholder = searchToPlaceholder;
+    });
     const searchTime = document.getElementById('searchTime');
     const ticketType = document.getElementById('ticketType');
     const searchMessage = document.getElementById('searchMessage');
@@ -2654,6 +2681,21 @@ iOS/iPadOS は全ブラウザが WebKit なので端末で、macOS は Chromium 
       }
     }
 
+    function clockText(min) {
+      const x = ((min % 1440) + 1440) % 1440;
+      const pad = n => String(n).padStart(2, '0');
+      return pad(Math.floor(x / 60)) + ':' + pad(x % 60);
+    }
+    function parseClock(value) {
+      const m = /^(\d{1,2}):(\d{2})$/.exec(value || '');
+      if (!m) return null;
+      const h = Number(m[1]), mi = Number(m[2]);
+      if (h > 23 || mi > 59) return null;
+      return h * 60 + mi;
+    }
+
+    searchTime.value = clockText(nowMin());
+
     // 検索実行
     document.getElementById('routeSearchBtn')
       .addEventListener('click', () => {
@@ -2663,9 +2705,9 @@ iOS/iPadOS は全ブラウザが WebKit なので端末で、macOS は Chromium 
         const time = searchTime.value;
 
         // 出発駅の確認
-        if (from !== ORIGIN) {
+        if (!from || !D.info[from]) {
           searchMessage.textContent =
-            '現在の東京編は東京駅出発に対応しています。';
+            '登録されている出発駅を入力してください。';
           return;
         }
 
@@ -2682,29 +2724,47 @@ iOS/iPadOS は全ブラウザが WebKit なので端末で、macOS は Chromium 
           return;
         }
 
-        if (!D.parents[to] || !D.parents[to].length) {
+        const fromOnWay = from === ORIGIN || routesTo(to).some(route => route.includes(from));
+        const toOnWay = to === ORIGIN || routesTo(from).some(route => route.includes(to));
+        const focus = fromOnWay && to !== ORIGIN ? to : (toOnWay ? from : null);
+
+        if (!focus) {
           searchMessage.textContent =
-            'この駅までの経路データがありません。';
+            'この出発駅と目的地をつなぐ経路データがありません。';
           return;
         }
 
-        if (!time) {
+        const at = parseClock(time);
+        if (at == null) {
           searchMessage.textContent =
             '検索開始時間を入力してください。';
           return;
         }
 
+        const picked = routesTo(focus).find(route => route.includes(from) && route.includes(to))
+          || routesTo(focus)[0];
+        const outward = picked && picked.indexOf(from) <= picked.indexOf(to);
+        searchRide = outward ? { from: from, at: at } : null;
+
         // 既存の駅選択・経路強調機能を利用
-        select(to);
+        select(focus);
 
         // 料金を表示
         updateFare(from, to);
 
         // 選択したきっぷを記録
         const selectedTicket = ticketType.value;
+        let near = '';
+        if (searchRide) {
+          const shown = curRoutes[curIdx] || [];
+          const hop = rideSegs(shown.slice(shown.indexOf(from)), at)[0];
+          if (hop) near = fmtClock(hop.tDep) + '発が最も近い列車です。';
+        }
 
         searchMessage.textContent =
-          to + '駅への経路を表示しました。' +
+          from + '駅から' + to + '駅へ、' +
+          clockText(at) + ' 以降で探しました。' +
+          near +
           '（' +
           (selectedTicket === '18'
             ? '青春18きっぷ'
@@ -2714,10 +2774,12 @@ iOS/iPadOS は全ブラウザが WebKit なので端末で、macOS は Chromium 
       });
 
     // Enterキーでも検索
-    searchTo.addEventListener('keydown', e => {
-      if (e.key === 'Enter') {
-        document.getElementById('routeSearchBtn').click();
-      }
+    [searchFrom, searchTo].forEach(el => {
+      el.addEventListener('keydown', e => {
+        if (e.key === 'Enter') {
+          document.getElementById('routeSearchBtn').click();
+        }
+      });
     });
 
     simulate();

@@ -73,6 +73,8 @@ python build.py hukuoka
 - **路線図**: `data/東京/map.svg` または `data/大阪/map.svg` を編集
 
 
+###公開用URL
+https://hellosinon.github.io/18kip-mup/tokyo.html
 
 ## 注意
 

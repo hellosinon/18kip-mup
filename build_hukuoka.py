@@ -730,7 +730,8 @@ def extract_js(src: str) -> str:
     )
     js = js.replace("大阪着", "博多着")
     if "sl-transition.js" not in js:
-        js = js.replace("</body>", '  <script src="sl-transition.js"></script>\n</body>')
+        js = js.replace(
+            "</body>", '  <script src="sl-transition.js"></script>\n</body>')
     return js
 
 

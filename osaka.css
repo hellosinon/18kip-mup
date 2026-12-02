@@ -1,1 +1,279 @@
 /* 大阪編 */
+/* ==========================
+   経路検索フォーム
+========================== */
+
+.route-search {
+  position: fixed;
+  z-index: 20;
+  top: 14px;
+  left: min(650px, 41vw);
+  right: 75px;
+  padding: 12px;
+  background: rgba(0, 0, 0, 0.94);
+  border: 1px solid #00e5ff;
+  border-radius: 14px;
+  box-shadow: 0 0 14px rgba(0, 229, 255, 0.2);
+  color: #fff;
+}
+
+.search-title {
+  color: #00e5ff;
+  font-size: 11px;
+  font-weight: bold;
+  letter-spacing: 2px;
+  margin-bottom: 8px;
+}
+
+.search-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr 0.8fr 1fr auto;
+  gap: 8px;
+  align-items: end;
+}
+
+.search-fields label {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.search-fields label span {
+  font-size: 11px;
+  color: #a9dce5;
+}
+
+.search-fields input,
+.search-fields select {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  height: 37px;
+  padding: 0 8px;
+  border: 1px solid #42636d;
+  border-radius: 7px;
+  background: #080d10;
+  color: white;
+  font-size: 13px;
+}
+
+.search-fields button {
+  height: 37px;
+  padding: 0 18px;
+  border: 1px solid #00e5ff;
+  border-radius: 8px;
+  background: #00aebd;
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.search-fields button:hover {
+  background: #00d5e5;
+  box-shadow: 0 0 12px #00e5ff;
+}
+
+#searchMessage {
+  margin: 6px 0 0;
+  font-size: 11px;
+  color: #ffcf57;
+}
+
+/* ==========================
+   料金比較
+========================== */
+
+.fare-box {
+  display: none;
+  padding: 12px 14px;
+  border-top: 1px solid #00bcd4;
+  border-bottom: 1px solid #253c43;
+  background: rgba(0, 15, 20, 0.95);
+  color: #fff;
+}
+
+.fare-box.show {
+  display: block;
+}
+
+.fare-heading {
+  color: #00e5ff;
+  font-weight: bold;
+  font-size: 13px;
+  margin-bottom: 9px;
+}
+
+.fare-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 0;
+  font-size: 13px;
+}
+
+.fare-row strong {
+  font-size: 17px;
+  color: #fff;
+}
+
+.fare-row:first-of-type strong {
+  color: #ffc94a;
+}
+
+.fare-row:last-of-type strong {
+  color: #00e5a8;
+}
+
+.fare-note {
+  padding-top: 7px;
+  font-size: 10px;
+  color: #8ca8b0;
+}
+
+/* ==========================
+   スマートフォン
+========================== */
+
+@media (max-width: 760px) {
+  .route-search {
+    top: 145px;
+    left: 10px;
+    right: 10px;
+  }
+
+  .search-fields {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .search-fields button {
+    grid-column: span 2;
+  }
+}
+
+/* =====================================
+   COMPACT HEADER v3
+===================================== */
+
+header.ver {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: auto !important;
+  transform: none !important;
+
+  display: grid !important;
+  grid-template-columns: auto auto auto;
+  align-items: center !important;
+  justify-content: start !important;
+  gap: 10px 22px;
+
+  width: max-content !important;
+  max-width: calc(100vw - 20px) !important;
+  min-height: 0 !important;
+
+  padding: 9px 18px !important;
+  margin: 0 !important;
+
+  text-align: left !important;
+  border-radius: 0 0 12px 0 !important;
+  z-index: 100 !important;
+}
+
+/* タイトル */
+header.ver h1 {
+  grid-column: 1;
+  grid-row: 1;
+  font-size: 1.05rem !important;
+  letter-spacing: .08em !important;
+  margin: 0 !important;
+}
+
+/* 英語タイトルは非表示 */
+header.ver p.en {
+  display: none !important;
+}
+
+/* 現在時刻 */
+header.ver .nowclk {
+  grid-column: 2;
+  grid-row: 1;
+  font-size: .68rem !important;
+  margin: 0 !important;
+  white-space: nowrap !important;
+}
+
+/* 大阪駅の次発車。タイトルの下に置き、検索フォームと重ならないようにする */
+header.ver .nextclk {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  margin: 0 !important;
+  font-size: .65rem !important;
+  white-space: nowrap !important;
+}
+
+/* 編の切り替え */
+header.ver #links {
+  grid-column: 3;
+  grid-row: 1;
+
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 14px !important;
+  margin: 0 !important;
+}
+
+header.ver #links a {
+  font-size: 12px !important;
+  padding: 3px 0 !important;
+}
+
+/* 検索フォームとの重なりを防ぐ */
+.route-search {
+  left: min(650px, 54vw);
+  right: 20px;
+}
+
+/* スマートフォン */
+@media (max-width: 760px) {
+  header.ver {
+    width: 100% !important;
+    max-width: 100% !important;
+    grid-template-columns: 1fr auto;
+    gap: 7px 12px;
+    padding: 8px 10px !important;
+  }
+
+  header.ver h1 {
+    grid-column: 1;
+    grid-row: 1;
+    font-size: .95rem !important;
+  }
+
+  header.ver .nowclk {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    white-space: normal !important;
+  }
+
+  header.ver .nextclk {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    white-space: normal !important;
+  }
+
+  header.ver #links {
+    grid-column: 2;
+    grid-row: 1;
+    gap: 10px !important;
+  }
+
+  .route-search {
+    top: 138px;
+    left: 10px;
+    right: 10px;
+  }
+}
